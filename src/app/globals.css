@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+:root {
+  --cream: #fbf5ec;
+  --paper: #fffaf3;
+  --ink: #2b1d14;
+  --muted: #7a6656;
+  --line: #ead9c6;
+  --terracotta: #c4552d;
+  --terracotta-dark: #9e3f1d;
+  --turmeric: #e8a33d;
+  --leaf: #3f7d5a;
+  --mine: #fde3cf;
+}
+
+@theme inline {
+  --color-cream: var(--cream);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-terracotta: var(--terracotta);
+  --color-terracotta-dark: var(--terracotta-dark);
+  --color-turmeric: var(--turmeric);
+  --color-leaf: var(--leaf);
+  --color-mine: var(--mine);
+  --font-sans: "Hind", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Oriya", "Noto Sans Tamil",
+    "Noto Sans Telugu", "Noto Sans Bengali", system-ui, sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
+}
+
+html,
+body {
+  background: var(--cream);
+  color: var(--ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* subtle paper texture: rangoli-like dotted grid */
+.paper-bg {
+  background-color: var(--cream);
+  background-image: radial-gradient(rgba(196, 85, 45, 0.07) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(196, 85, 45, 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 26px rgba(196, 85, 45, 0);
+  }
+}
+.recording-pulse {
+  animation: pulse-ring 1.2s ease-out infinite;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: rise 0.25s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recording-pulse,
+  .rise {
+    animation: none;
+  }
+}

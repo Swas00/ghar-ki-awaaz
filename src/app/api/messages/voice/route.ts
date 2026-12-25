@@ -1,0 +1,58 @@
+import { db } from "@/lib/db";
+import { fail, identityFrom, uniqueLangs } from "@/lib/http";
+import { normaliseLang } from "@/lib/langs";
+import { transcribe, translate } from "@/lib/sarvam";
+
+export const maxDuration = 60;
+
+/**
+ * A voice note: Saaras transcribes it in the speaker's language, then Mayura
+ * translates the transcript into every other language spoken in the family.
+ */
+export async function POST(req: Request) {
+  try {
+    const id = identityFrom(req);
+    const form = await req.formData();
+    const file = form.get("audio");
+    if (!(file instanceof Blob) || file.size === 0) {
+      return Response.json({ error: "No audio received" }, { status: 400 });
+    }
+    if (file.size > 2_500_000) return Response.json({ error: "Voice note is too long" }, { status: 413 });
+
+    const family = await db.getFamily(id);
+    const me = family.members.find((m) => m.id === id.memberId)!;
+
+    const mime = file.type || "audio/webm";
+    const ext = mime.includes("mp4") ? "m4a" : mime.includes("ogg") ? "ogg" : mime.includes("wav") ? "wav" : "webm";
+
+    // 1) Saaras: speech -> text, in the speaker's chosen language
+    let stt = await transcribe(file, `note.${ext}`, me.language_code);
+    if (!stt.transcript) stt = await transcribe(file, `note.${ext}`, "unknown"); // maybe they spoke another language
+    if (!stt.transcript) {
+      return Response.json({ error: "Couldn't hear anything. Try again a little closer to the mic." }, { status: 422 });
+    }
+    const source = normaliseLang(stt.languageCode, me.language_code);
+
+    // 2) Mayura: translate into every other family language
+    const targets = uniqueLangs(family.members.map((m) => m.language_code), source);
+    const translations: Record<string, string> = { [source]: stt.transcript };
+    const results = await Promise.allSettled(targets.map((t) => translate(stt.transcript, source, t)));
+    results.forEach((r, i) => {
+      if (r.status === "fulfilled") translations[targets[i]] = r.value.text;
+      else console.error("translate failed", targets[i], r.reason);
+    });
+
+    const audioB64 = Buffer.from(await file.arrayBuffer()).toString("base64");
+    const messageId = await db.addMessage(id, {
+      kind: "voice",
+      text: stt.transcript,
+      lang: source,
+      audioB64,
+      mime,
+      translations,
+    });
+    return Response.json({ id: messageId });
+  } catch (e) {
+    return fail(e);
+  }
+}
