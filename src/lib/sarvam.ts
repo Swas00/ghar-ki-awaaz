@@ -73,13 +73,16 @@ export async function translate(
       mode,
     });
 
-  // Warm, everyday language reads better in family chat; fall back to formal if unsupported.
+  // Into English, everyday colloquial reads naturally. Into Indian languages, "formal"
+  // keeps native words and full meaning (colloquial modes left English words like
+  // "knee" in Odia and dropped details in Tamil during testing) and elders read it best.
+  const mode = target === "en-IN" ? "modern-colloquial" : "formal";
   let res = await fetch(`${BASE}/translate`, {
     method: "POST",
     headers: { "api-subscription-key": key(), "Content-Type": "application/json" },
-    body: body("modern-colloquial"),
+    body: body(mode),
   });
-  if (res.status === 400 || res.status === 422) {
+  if (mode !== "formal" && (res.status === 400 || res.status === 422)) {
     res = await fetch(`${BASE}/translate`, {
       method: "POST",
       headers: { "api-subscription-key": key(), "Content-Type": "application/json" },
@@ -148,7 +151,12 @@ export async function speak(
 /* ------------------------------------------------------------------ */
 /* Sarvam 105B: chat completions (JSON output)                         */
 /* ------------------------------------------------------------------ */
-export async function chatJSON<T>(system: string, user: string, maxTokens = 1500): Promise<T> {
+export async function chatJSON<T>(
+  system: string,
+  user: string,
+  maxTokens = 1500,
+  schema?: { name: string; schema: Record<string, unknown> },
+): Promise<T> {
   const res = await fetch(`${BASE}/v1/chat/completions`, {
     method: "POST",
     headers: { "api-subscription-key": key(), "Content-Type": "application/json" },
@@ -160,7 +168,9 @@ export async function chatJSON<T>(system: string, user: string, maxTokens = 1500
       ],
       reasoning_effort: "low",
       max_tokens: maxTokens,
-      response_format: { type: "json_object" },
+      response_format: schema
+        ? { type: "json_schema", json_schema: { name: schema.name, strict: true, schema: schema.schema } }
+        : { type: "json_object" },
     }),
   });
   await check(res, "Sarvam 105B chat");

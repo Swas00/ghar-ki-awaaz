@@ -12,6 +12,8 @@ export const maxDuration = 60;
 export async function POST(req: Request) {
   try {
     const id = identityFrom(req);
+    const t0 = Date.now();
+    const timing: Record<string, number> = {};
     const form = await req.formData();
     const file = form.get("audio");
     if (!(file instanceof Blob) || file.size === 0) {
@@ -20,6 +22,7 @@ export async function POST(req: Request) {
     if (file.size > 2_500_000) return Response.json({ error: "Voice note is too long" }, { status: 413 });
 
     const family = await db.getFamily(id);
+    timing.family = Date.now() - t0;
     const me = family.members.find((m) => m.id === id.memberId)!;
 
     const mime = file.type || "audio/webm";
@@ -28,6 +31,7 @@ export async function POST(req: Request) {
     // 1) Saaras: speech -> text, in the speaker's chosen language
     let stt = await transcribe(file, `note.${ext}`, me.language_code);
     if (!stt.transcript) stt = await transcribe(file, `note.${ext}`, "unknown"); // maybe they spoke another language
+    timing.saaras = Date.now() - t0 - timing.family;
     if (!stt.transcript) {
       return Response.json({ error: "Couldn't hear anything. Try again a little closer to the mic." }, { status: 422 });
     }
@@ -42,6 +46,8 @@ export async function POST(req: Request) {
       else console.error("translate failed", targets[i], r.reason);
     });
 
+    timing.mayura = Date.now() - t0 - timing.family - timing.saaras;
+
     const audioB64 = Buffer.from(await file.arrayBuffer()).toString("base64");
     const messageId = await db.addMessage(id, {
       kind: "voice",
@@ -51,7 +57,9 @@ export async function POST(req: Request) {
       mime,
       translations,
     });
-    return Response.json({ id: messageId });
+    timing.total = Date.now() - t0;
+    console.log("voice note timing (ms)", JSON.stringify(timing));
+    return Response.json({ id: messageId, timing });
   } catch (e) {
     return fail(e);
   }
