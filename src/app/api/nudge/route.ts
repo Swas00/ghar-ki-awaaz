@@ -86,8 +86,10 @@ Never output placeholder text such as "..." — every field must contain real wo
       },
     };
 
+    const dots = (v: unknown) => typeof v !== "string" || !v.trim() || /^\s*\.{2,}\s*$/.test(v);
     const looksEmpty = (n: Draft) =>
-      !n?.headline || /^\s*\.{2,}\s*$/.test(n.headline) || !n.call_today?.member_name || /^\s*\.{2,}\s*$/.test(n.call_today.member_name);
+      !n || dots(n.headline) || dots(n.call_today?.member_name) || dots(n.call_today?.reason) || dots(n.opener) ||
+      !Array.isArray(n.ask_about) || n.ask_about.length === 0;
 
     let draft = await chatJSON<Draft>(system, user, 1500, schema);
     if (looksEmpty(draft)) draft = await chatJSON<Draft>(system, user, 1500); // retry once in plain JSON mode
