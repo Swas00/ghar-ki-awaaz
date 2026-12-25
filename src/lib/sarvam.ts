@@ -157,6 +157,26 @@ export async function chatJSON<T>(
   maxTokens = 1500,
   schema?: { name: string; schema: Record<string, unknown> },
 ): Promise<T> {
+  // The model occasionally adds text after the JSON; parse the first complete object, retry once if needed.
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const content = await chatRaw(system, user, maxTokens, attempt === 0 ? schema : undefined);
+    try {
+      return extractJSON<T>(content);
+    } catch (e) {
+      lastErr = e;
+      console.error("Sarvam 105B returned unparsable JSON:", content.slice(0, 300));
+    }
+  }
+  throw lastErr;
+}
+
+async function chatRaw(
+  system: string,
+  user: string,
+  maxTokens: number,
+  schema?: { name: string; schema: Record<string, unknown> },
+): Promise<string> {
   const res = await fetch(`${BASE}/v1/chat/completions`, {
     method: "POST",
     headers: { "api-subscription-key": key(), "Content-Type": "application/json" },
@@ -175,18 +195,28 @@ export async function chatJSON<T>(
   });
   await check(res, "Sarvam 105B chat");
   const data = await res.json();
-  const content: string = data?.choices?.[0]?.message?.content ?? "";
-  return extractJSON<T>(content);
+  return data?.choices?.[0]?.message?.content ?? "";
 }
 
+/** Parse the first balanced {...} object in the text, ignoring anything around it. */
 function extractJSON<T>(raw: string): T {
-  const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
-  try {
-    return JSON.parse(cleaned) as T;
-  } catch {
-    const start = cleaned.indexOf("{");
-    const end = cleaned.lastIndexOf("}");
-    if (start >= 0 && end > start) return JSON.parse(cleaned.slice(start, end + 1)) as T;
-    throw new SarvamError(502, "Sarvam 105B did not return valid JSON");
+  const text = raw.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+  const start = text.indexOf("{");
+  if (start < 0) throw new SarvamError(502, "Sarvam 105B did not return JSON");
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (c === "\\") escaped = true;
+      else if (c === '"') inString = false;
+      continue;
+    }
+    if (c === '"') inString = true;
+    else if (c === "{") depth++;
+    else if (c === "}" && --depth === 0) return JSON.parse(text.slice(start, i + 1)) as T;
   }
+  throw new SarvamError(502, "Sarvam 105B returned incomplete JSON");
 }
