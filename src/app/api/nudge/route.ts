@@ -55,7 +55,7 @@ Write a JSON object with these fields:
 - ask_about: 2 or 3 objects, each with member_name (one of: ${names}) and question (a caring, specific question to ask them).
 - opener: a short, warm first line to say when that person picks up (how you would greet them, using a family term like Nani or Mausi if fitting).
 
-Write every field in ${langName(me.language_code)} (native script).
+Write member_name values exactly as given above, in the same letters. Write every other field in ${langName(me.language_code)} (native script).
 Never output placeholder text such as "..." — every field must contain real words.`;
 
     const schema = {
@@ -70,7 +70,7 @@ Never output placeholder text such as "..." — every field must contain real wo
             type: "object",
             additionalProperties: false,
             required: ["member_name", "reason"],
-            properties: { member_name: { type: "string" }, reason: { type: "string" } },
+            properties: { member_name: { type: "string", enum: others.map((m) => m.name) }, reason: { type: "string" } },
           },
           ask_about: {
             type: "array",
@@ -78,7 +78,7 @@ Never output placeholder text such as "..." — every field must contain real wo
               type: "object",
               additionalProperties: false,
               required: ["member_name", "question"],
-              properties: { member_name: { type: "string" }, question: { type: "string" } },
+              properties: { member_name: { type: "string", enum: others.map((m) => m.name) }, question: { type: "string" } },
             },
           },
           opener: { type: "string" },
@@ -103,7 +103,11 @@ Never output placeholder text such as "..." — every field must contain real wo
       line && callee.language_code !== me.language_code
         ? (await translate(line, me.language_code, callee.language_code)).text
         : line;
-    const nudge: Nudge = { ...draft, opener: { in_their_language: inTheirs, meaning: line } };
+    const nudge: Nudge = {
+      ...draft,
+      call_today: { ...draft.call_today, member_name: callee.name },
+      opener: { in_their_language: inTheirs, meaning: line },
+    };
     return Response.json({ nudge, calleeId: callee?.id ?? null, calleeLang: callee?.language_code ?? null });
   } catch (e) {
     return fail(e);
