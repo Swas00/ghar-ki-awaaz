@@ -80,7 +80,9 @@ export default function NudgeSheet({ profile, onClose }: { profile: Profile; myL
                 Start the call with{data.calleeLang ? ` (in ${langName(data.calleeLang)})` : ""}
               </p>
               <p className="mt-1 text-xl leading-snug">“{data.nudge.opener.in_their_language}”</p>
-              <p className="mt-1 text-sm text-muted">{data.nudge.opener.meaning}</p>
+              {data.nudge.opener.meaning !== data.nudge.opener.in_their_language && (
+                <p className="mt-1 text-sm text-muted">{data.nudge.opener.meaning}</p>
+              )}
               {data.calleeLang && (
                 <button onClick={sayOpener} disabled={saying} className="mt-3 rounded-full bg-paper px-4 py-2 text-sm font-semibold text-terracotta-dark shadow-sm disabled:opacity-60">
                   {saying ? "Playing…" : "🔊 Hear how to say it"}

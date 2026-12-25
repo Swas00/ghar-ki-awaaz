@@ -2,16 +2,18 @@ import { db } from "@/lib/db";
 import { familyContext } from "@/lib/context";
 import { fail, identityFrom } from "@/lib/http";
 import { langName } from "@/lib/langs";
-import { chatJSON } from "@/lib/sarvam";
+import { chatJSON, translate } from "@/lib/sarvam";
 
 export const maxDuration = 60;
 
-type Nudge = {
+type Draft = {
   headline: string;
   call_today: { member_name: string; reason: string };
   ask_about: { member_name: string; question: string }[];
-  opener: { in_their_language: string; meaning: string };
+  opener: string;
 };
+
+type Nudge = Omit<Draft, "opener"> & { opener: { in_their_language: string; meaning: string } };
 
 /**
  * Call Nudge: Sarvam 105B reads the family's recent voice notes and suggests
@@ -40,7 +42,6 @@ Respond ONLY with a JSON object.`;
       return last ? new Date(last.created_at).getTime() : 0;
     };
     const quietest = [...others].sort((a, b) => lastHeard(a.id) - lastHeard(b.id))[0];
-    const calleeLangs = others.map((m) => `${m.name} speaks ${langName(m.language_code)}`).join("; ");
 
     const names = others.map((m) => m.name).join(", ");
     const user = `${familyContext(family, messages, me)}
@@ -52,10 +53,9 @@ Write a JSON object with these fields:
 - call_today.member_name: exactly one of these names: ${names}.
 - call_today.reason: one sentence on why to call that person today, referring to something they actually said if possible.
 - ask_about: 2 or 3 objects, each with member_name (one of: ${names}) and question (a caring, specific question to ask them).
-- opener.in_their_language: a natural first line to say when that person picks up, written in the language that person speaks (${calleeLangs}).
-- opener.meaning: what that line means.
+- opener: a short, warm first line to say when that person picks up (how you would greet them, using a family term like Nani or Mausi if fitting).
 
-Write headline, reason, questions and opener.meaning in ${langName(me.language_code)} (native script).
+Write every field in ${langName(me.language_code)} (native script).
 Never output placeholder text such as "..." — every field must contain real words.`;
 
     const schema = {
@@ -81,26 +81,29 @@ Never output placeholder text such as "..." — every field must contain real wo
               properties: { member_name: { type: "string" }, question: { type: "string" } },
             },
           },
-          opener: {
-            type: "object",
-            additionalProperties: false,
-            required: ["in_their_language", "meaning"],
-            properties: { in_their_language: { type: "string" }, meaning: { type: "string" } },
-          },
+          opener: { type: "string" },
         },
       },
     };
 
-    const looksEmpty = (n: Nudge) =>
+    const looksEmpty = (n: Draft) =>
       !n?.headline || /^\s*\.{2,}\s*$/.test(n.headline) || !n.call_today?.member_name || /^\s*\.{2,}\s*$/.test(n.call_today.member_name);
 
-    let nudge = await chatJSON<Nudge>(system, user, 1500, schema);
-    if (looksEmpty(nudge)) nudge = await chatJSON<Nudge>(system, user, 1500); // retry once in plain JSON mode
-    if (looksEmpty(nudge)) {
+    let draft = await chatJSON<Draft>(system, user, 1500, schema);
+    if (looksEmpty(draft)) draft = await chatJSON<Draft>(system, user, 1500); // retry once in plain JSON mode
+    if (looksEmpty(draft)) {
       return Response.json({ error: "Couldn't think of a suggestion right now. Try again in a moment." }, { status: 502 });
     }
-    const pick = nudge.call_today.member_name.toLowerCase();
+    const pick = draft.call_today.member_name.toLowerCase();
     const callee = others.find((m) => m.name.toLowerCase() === pick) ?? others.find((m) => pick.includes(m.name.toLowerCase())) ?? quietest;
+
+    // Mayura puts the opener into the callee's own language, so the script is always right.
+    const line = String(draft.opener ?? "").trim();
+    const inTheirs =
+      line && callee.language_code !== me.language_code
+        ? (await translate(line, me.language_code, callee.language_code)).text
+        : line;
+    const nudge: Nudge = { ...draft, opener: { in_their_language: inTheirs, meaning: line } };
     return Response.json({ nudge, calleeId: callee?.id ?? null, calleeLang: callee?.language_code ?? null });
   } catch (e) {
     return fail(e);
