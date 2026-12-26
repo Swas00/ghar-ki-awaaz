@@ -1,3 +1,4 @@
+import { connection, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { fail } from "@/lib/http";
 import { LANG_CODES } from "@/lib/langs";
@@ -11,9 +12,10 @@ export const maxDuration = 60;
  * every string with Sarvam Mayura (a few at a time, to stay under rate limits)
  * and caches the result in Supabase; later requests are served from the cache.
  */
-export async function GET(req: Request) {
+export async function GET(req: NextRequest) {
+  await connection(); // always dynamic: never prerender this route at build time
   try {
-    const lang = new URL(req.url).searchParams.get("lang") ?? "en-IN";
+    const lang = req.nextUrl.searchParams.get("lang") ?? "en-IN";
     if (!LANG_CODES.has(lang)) return Response.json({ error: "Unknown language" }, { status: 400 });
     if (lang === "en-IN") return Response.json({ lang, strings: UI_EN, cached: true });
 
