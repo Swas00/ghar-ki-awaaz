@@ -3,14 +3,14 @@
 // language with Sarvam Mayura and caches it, so Nani sees buttons in Odia too.
 // Bump UI_VERSION whenever these strings change, so caches are refreshed.
 
-export const UI_VERSION = 1;
+export const UI_VERSION = 2;
 
 export const UI_EN = {
   whoCall: "Who should I call today?",
   whoCallSub: "Call suggestion",
   journal: "This week in our family",
   journalSub: "Family story, read aloud",
-  invite: "Invite",
+  invite: "Invite family",
   copied: "Copied!",
   you: "You",
   emptyTitle: "Say namaste to your family",
@@ -26,14 +26,14 @@ export const UI_EN = {
   typeHere: "Type in any language…",
   send: "Send",
   tapToSpeak: "Tap to speak",
-  tapToSend: "Tap to send",
+  tapToSend: "Tap again to send the voice note",
   tooShort: "That was too short. Tap, speak, then tap again.",
   micDenied: "Please allow the microphone to send a voice note.",
   bigMode: "Big text and read aloud",
-  bigModeSub: "Larger text. New messages are read out automatically.",
+  bigModeSub: "Larger text. New messages will be read out loud to you.",
   myLanguage: "My language",
-  switchPerson: "Switch person on this device",
-  addPerson: "Add another person on this device",
+  switchPerson: "Change who is using this phone",
+  addPerson: "Add another family member on this phone",
   callToday: "Call today",
   thingsToAsk: "Things to ask",
   startCallWith: "Start the call with",
@@ -42,7 +42,7 @@ export const UI_EN = {
   readingNotes: "Reading your family's recent voice notes…",
   gathering: "Gathering this week's voices into a story…",
   listenStory: "Listen to this week's story",
-  opening: "Opening your family…",
+  opening: "Loading your family messages…",
   ok: "OK",
 } as const;
 

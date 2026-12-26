@@ -33,7 +33,9 @@ export async function GET(req: NextRequest) {
       const results = await Promise.allSettled(slice.map((k) => translate(UI_EN[k], "en-IN", lang)));
       results.forEach((r, j) => {
         const k = slice[j];
-        const text = r.status === "fulfilled" ? r.value.text.trim() : "";
+        let text = r.status === "fulfilled" ? r.value.text.trim() : "";
+        // Button-style labels have no full stop in English; drop the one translation adds (. or ।).
+        if (text && !/[.?…!]$/.test(UI_EN[k])) text = text.replace(/[\s.।]+$/u, "");
         if (!text) failed++;
         out[k] = text || UI_EN[k]; // fall back to English for anything that failed
       });
