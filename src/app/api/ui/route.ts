@@ -25,24 +25,42 @@ export async function GET(req: NextRequest) {
     }
 
     const keys = Object.keys(UI_EN) as UiKey[];
-    const out: Record<string, string> = {};
-    let failed = 0;
-    const BATCH = 6;
-    for (let i = 0; i < keys.length; i += BATCH) {
-      const slice = keys.slice(i, i + BATCH);
-      const results = await Promise.allSettled(slice.map((k) => translate(UI_EN[k], "en-IN", lang)));
-      results.forEach((r, j) => {
-        const k = slice[j];
-        let text = r.status === "fulfilled" ? r.value.text.trim() : "";
-        // Button-style labels have no full stop in English; drop the one translation adds (. or ।).
-        if (text && !/[.?…!]$/.test(UI_EN[k])) text = text.replace(/[\s.।]+$/u, "");
-        if (!text) failed++;
-        out[k] = text || UI_EN[k]; // fall back to English for anything that failed
-      });
+    const out: Partial<Record<UiKey, string>> = {};
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+    const run = async (todo: UiKey[], batch: number, pause: number) => {
+      for (let i = 0; i < todo.length; i += batch) {
+        const slice = todo.slice(i, i + batch);
+        const results = await Promise.allSettled(slice.map((k) => translate(UI_EN[k], "en-IN", lang)));
+        results.forEach((r, j) => {
+          const k = slice[j];
+          if (r.status === "rejected") {
+            console.error(`ui translate failed (${lang}/${k}):`, String(r.reason).slice(0, 200));
+            return;
+          }
+          let text = r.value.text.trim();
+          // Button-style labels have no full stop in English; drop the one translation adds (. or ।).
+          if (text && !/[.?…!]$/.test(UI_EN[k])) text = text.replace(/[\s.।]+$/u, "");
+          if (text) out[k] = text;
+        });
+        if (i + batch < todo.length) await sleep(pause);
+      }
+    };
+
+    // Small batches with pauses stay under Sarvam's rate limit; then retry whatever failed, slower.
+    await run(keys, 4, 250);
+    for (const pause of [1000, 2500]) {
+      const missing = keys.filter((k) => !out[k]);
+      if (!missing.length) break;
+      await sleep(pause);
+      await run(missing, 2, pause);
     }
 
+    const failed = keys.filter((k) => !out[k]).length;
+    for (const k of keys) if (!out[k]) out[k] = UI_EN[k]; // English for anything still missing
+
     // Only cache a complete translation; partial results are retried next time.
-    if (failed === 0) await db.putUiStrings(lang, UI_VERSION, out);
+    if (failed === 0) await db.putUiStrings(lang, UI_VERSION, out as Record<string, string>);
     return Response.json({ lang, strings: out, cached: false, failed });
   } catch (e) {
     return fail(e);
