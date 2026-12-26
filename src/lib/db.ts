@@ -95,6 +95,10 @@ export const db = {
     rpc<string | null>("get_tts", { ...auth(id), p_message: messageId, p_lang: lang, p_gender: gender }),
   putTts: (id: Identity, messageId: string, lang: string, gender: string, b64: string, mime: string) =>
     rpc<string>("put_tts", { ...auth(id), p_message: messageId, p_lang: lang, p_gender: gender, p_audio_b64: b64, p_mime: mime }),
+  getUiStrings: (lang: string, version: number) =>
+    rpc<Record<string, string> | null>("get_ui_strings", { p_lang: lang, p_version: version }),
+  putUiStrings: (lang: string, version: number, strings: Record<string, string>) =>
+    rpc<null>("put_ui_strings", { p_lang: lang, p_version: version, p_strings: strings }),
   setTranslation: (id: Identity, messageId: string, lang: string, text: string) =>
     rpc<null>("set_translation", { ...auth(id), p_message: messageId, p_lang: lang, p_text: text }),
 };

@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { api, b64ToUrl, playUrl, type Profile } from "@/lib/client";
-import { langName } from "@/lib/langs";
+import { langNative } from "@/lib/langs";
 import Sheet from "./Sheet";
+import type { UiStrings } from "@/lib/ui-strings";
 
 type Nudge = {
   headline: string;
@@ -12,7 +13,7 @@ type Nudge = {
   opener: { in_their_language: string; meaning: string };
 };
 
-export default function NudgeSheet({ profile, onClose }: { profile: Profile; myLang: string; onClose: () => void }) {
+export default function NudgeSheet({ profile, t, onClose }: { profile: Profile; t: UiStrings; onClose: () => void }) {
   const [data, setData] = useState<{ nudge: Nudge; calleeLang: string | null } | null>(null);
   const [error, setError] = useState("");
   const [saying, setSaying] = useState(false);
@@ -40,11 +41,11 @@ export default function NudgeSheet({ profile, onClose }: { profile: Profile; myL
   }
 
   return (
-    <Sheet title="📞 Who should I call today?" onClose={onClose}>
+    <Sheet title={`📞 ${t.whoCall}`} onClose={onClose}>
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       {!data && !error && (
         <div className="space-y-3 py-2" aria-busy>
-          <p className="text-sm text-muted">Reading your family&apos;s recent voice notes…</p>
+          <p className="text-sm text-muted">{t.readingNotes}</p>
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-12 animate-pulse rounded-xl bg-line/50" />
           ))}
@@ -55,14 +56,14 @@ export default function NudgeSheet({ profile, onClose }: { profile: Profile; myL
           <p className="text-lg leading-snug">{data.nudge.headline}</p>
 
           <div className="rounded-2xl bg-terracotta p-4 text-white shadow-md">
-            <p className="text-xs uppercase tracking-wider text-white/75">Call today</p>
+            <p className="text-xs uppercase tracking-wider text-white/75">{t.callToday}</p>
             <p className="font-display text-2xl font-bold">{data.nudge.call_today?.member_name}</p>
             <p className="mt-1 text-white/90">{data.nudge.call_today?.reason}</p>
           </div>
 
           {data.nudge.ask_about?.length > 0 && (
             <div>
-              <p className="mb-2 text-sm font-semibold text-muted">Things to ask</p>
+              <p className="mb-2 text-sm font-semibold text-muted">{t.thingsToAsk}</p>
               <ul className="space-y-2">
                 {data.nudge.ask_about.map((q, i) => (
                   <li key={i} className="rounded-xl border border-line bg-cream px-3 py-2.5">
@@ -77,7 +78,7 @@ export default function NudgeSheet({ profile, onClose }: { profile: Profile; myL
           {data.nudge.opener?.in_their_language && (
             <div className="rounded-2xl border border-turmeric/50 bg-turmeric/15 p-4">
               <p className="text-sm font-semibold text-muted">
-                Start the call with{data.calleeLang ? ` (in ${langName(data.calleeLang)})` : ""}
+                {t.startCallWith}{data.calleeLang ? ` · ${langNative(data.calleeLang)}` : ""}
               </p>
               <p className="mt-1 text-xl leading-snug">“{data.nudge.opener.in_their_language}”</p>
               {data.nudge.opener.meaning !== data.nudge.opener.in_their_language && (
@@ -85,7 +86,7 @@ export default function NudgeSheet({ profile, onClose }: { profile: Profile; myL
               )}
               {data.calleeLang && (
                 <button onClick={sayOpener} disabled={saying} className="mt-3 rounded-full bg-paper px-4 py-2 text-sm font-semibold text-terracotta-dark shadow-sm disabled:opacity-60">
-                  {saying ? "Playing…" : "🔊 Hear how to say it"}
+                  {saying ? t.playing : `🔊 ${t.hearHow}`}
                 </button>
               )}
             </div>

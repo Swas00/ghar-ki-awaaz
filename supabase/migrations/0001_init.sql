@@ -264,3 +264,27 @@ end $function$
 
 revoke all on function public._gen_code() from public, anon, authenticated;
 revoke all on function public._auth(uuid, uuid) from public, anon, authenticated;
+
+-- Interface text translated by Mayura, cached once per language and string-set version.
+create table public.ui_strings (
+  lang text not null,
+  version int not null,
+  strings jsonb not null,
+  created_at timestamptz not null default now(),
+  primary key (lang, version)
+);
+alter table public.ui_strings enable row level security;
+
+create or replace function public.get_ui_strings(p_lang text, p_version int)
+returns jsonb language sql security definer set search_path = public as $$
+  select strings from ui_strings where lang = p_lang and version = p_version;
+$$;
+
+create or replace function public.put_ui_strings(p_lang text, p_version int, p_strings jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_lang !~ '^[a-z]{2}-IN$' then raise exception 'bad_lang'; end if;
+  if pg_column_size(p_strings) > 60000 then raise exception 'too_large'; end if;
+  insert into ui_strings(lang, version, strings) values (p_lang, p_version, p_strings)
+  on conflict (lang, version) do update set strings = excluded.strings, created_at = now();
+end $$;

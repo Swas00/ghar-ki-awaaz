@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError, playAudioId, profiles, stopAudio, type Profile } from "@/lib/client";
-import { LANGS, langName, langNative } from "@/lib/langs";
+import { LANGS, langNative } from "@/lib/langs";
 import Recorder from "./Recorder";
+import { useUi } from "@/lib/use-ui";
 import NudgeSheet from "./NudgeSheet";
 import JournalSheet from "./JournalSheet";
 
@@ -47,6 +48,7 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
 
   const me = family?.members.find((m) => m.id === profile.memberId);
   const myLang = me?.language_code ?? "en-IN";
+  const t = useUi(myLang);
   const byId = useMemo(() => new Map(family?.members.map((m) => [m.id, m]) ?? []), [family]);
 
   /* ---------- polling ---------- */
@@ -220,7 +222,7 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
   if (!family || !me) {
     return (
       <main className="flex-1 grid place-items-center text-muted">
-        <span className="animate-pulse">Opening your family…</span>
+        <span className="animate-pulse">{t.opening}</span>
       </main>
     );
   }
@@ -237,12 +239,11 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
           <div className="min-w-0 flex-1">
             <h1 className="truncate font-display text-xl font-bold leading-tight">{family.name}</h1>
             <p className="truncate text-xs text-muted">
-              You are <b className="text-ink">{me.name}</b> · you hear everything in{" "}
-              <b className="text-ink">{langNative(myLang)}</b>
+              <b className="text-ink">{me.name}</b> · <b className="text-ink">{langNative(myLang)}</b>
             </p>
           </div>
           <button onClick={share} className="rounded-lg border border-line bg-cream px-2.5 py-1.5 text-left leading-none hover:border-terracotta/50">
-            <span className="block text-[10px] uppercase tracking-wider text-muted">{copied ? "Copied!" : "Invite"}</span>
+            <span className="block text-[10px] uppercase tracking-wider text-muted">{copied ? t.copied : t.invite}</span>
             <span className="font-mono text-sm font-bold tracking-widest">{family.code}</span>
           </button>
           <button aria-label="Menu" onClick={() => setMenu((v) => !v)} className="grid h-10 w-10 place-items-center rounded-lg hover:bg-line/60">
@@ -260,7 +261,7 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
               <span className="grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold text-white" style={{ background: colorFor(m.id, family.members) }}>
                 {m.name[0]?.toUpperCase()}
               </span>
-              <span className="font-medium">{m.id === me.id ? "You" : m.name}</span>
+              <span className="font-medium">{m.id === me.id ? t.you : m.name}</span>
               <span className="text-muted">{langNative(m.language_code)}</span>
             </span>
           ))}
@@ -269,10 +270,10 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
         {menu && (
           <div className="absolute right-3 top-14 w-64 rounded-xl border border-line bg-paper p-2 text-sm shadow-xl rise">
             <button onClick={() => { setBigMode((v) => !v); setMenu(false); }} className="menu-item">
-              {bigMode ? "✓ " : ""}Big & auto-read mode
-              <span className="block text-xs text-muted">Larger text; new messages are read aloud</span>
+              {bigMode ? "✓ " : ""}{t.bigMode}
+              <span className="block text-xs text-muted">{t.bigModeSub}</span>
             </button>
-            <div className="px-3 pb-1 pt-2 text-xs font-semibold text-muted">My language</div>
+            <div className="px-3 pb-1 pt-2 text-xs font-semibold text-muted">{t.myLanguage}</div>
             <div className="grid grid-cols-3 gap-1 px-2 pb-2">
               {LANGS.map((l) => (
                 <button key={l.code} onClick={() => changeLang(l.code)} className={`rounded-md px-1 py-1 text-xs ${l.code === myLang ? "bg-terracotta text-white" : "hover:bg-line/60"}`}>
@@ -282,9 +283,9 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
             </div>
             <hr className="my-1 border-line" />
             {profiles.all().length > 1 && (
-              <button onClick={() => { setMenu(false); onSwitch(); }} className="menu-item">Switch person on this device</button>
+              <button onClick={() => { setMenu(false); onSwitch(); }} className="menu-item">{t.switchPerson}</button>
             )}
-            <button onClick={() => { setMenu(false); onAddPerson(); }} className="menu-item">Add another person on this device</button>
+            <button onClick={() => { setMenu(false); onAddPerson(); }} className="menu-item">{t.addPerson}</button>
           </div>
         )}
       </header>
@@ -294,15 +295,15 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
         <button onClick={() => setSheet("nudge")} className="flex flex-1 items-center gap-2 rounded-xl border border-turmeric/40 bg-turmeric/15 px-3 py-2.5 text-left transition hover:bg-turmeric/25">
           <span className="text-2xl" aria-hidden>📞</span>
           <span className="leading-tight">
-            <span className="block text-sm font-semibold">Who should I call today?</span>
-            <span className="block text-xs text-muted">Call nudge · Sarvam 105B</span>
+            <span className="block text-sm font-semibold">{t.whoCall}</span>
+            <span className="block text-xs text-muted">{t.whoCallSub} · Sarvam 105B</span>
           </span>
         </button>
         <button onClick={() => setSheet("journal")} className="flex flex-1 items-center gap-2 rounded-xl border border-leaf/30 bg-leaf/10 px-3 py-2.5 text-left transition hover:bg-leaf/20">
           <span className="text-2xl" aria-hidden>📖</span>
           <span className="leading-tight">
-            <span className="block text-sm font-semibold">This week in our family</span>
-            <span className="block text-xs text-muted">Memory journal, read aloud</span>
+            <span className="block text-sm font-semibold">{t.journal}</span>
+            <span className="block text-xs text-muted">{t.journalSub}</span>
           </span>
         </button>
       </div>
@@ -311,13 +312,13 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
       <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
         {messages.length === 0 && (
           <div className="mx-auto mt-6 max-w-sm rounded-2xl border border-dashed border-line bg-paper/70 p-6 text-center">
-            <p className="font-display text-lg font-semibold">Say namaste to your family 🙏</p>
-            <p className="mt-1 text-sm text-muted">
-              Tap the mic and speak in {langName(myLang)}.{" "}
-              {others.length
-                ? "Everyone will read and hear it in their own language."
-                : `Share the code ${family.code} so family can join.`}
-            </p>
+            <p className="font-display text-lg font-semibold">{t.emptyTitle} 🙏</p>
+            <p className="mt-1 text-sm text-muted">{t.emptyBody}</p>
+            {!others.length && (
+              <p className="mt-2 text-sm text-muted">
+                {t.emptyInvite} <b className="font-mono tracking-widest text-ink">{family.code}</b>
+              </p>
+            )}
           </div>
         )}
 
@@ -330,7 +331,7 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
             <article key={m.id} className={`flex rise ${mine ? "justify-end" : "justify-start"}`}>
               <div className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 shadow-sm ${mine ? "rounded-br-md bg-mine" : "rounded-bl-md border border-line bg-paper"}`}>
                 <div className="mb-0.5 flex items-center gap-1.5 text-xs">
-                  <b style={{ color: sender ? colorFor(sender.id, family.members) : undefined }}>{mine ? "You" : sender?.name ?? "Someone"}</b>
+                  <b style={{ color: sender ? colorFor(sender.id, family.members) : undefined }}>{mine ? t.you : sender?.name ?? "…"}</b>
                   {sender?.relation && !mine && <span className="text-muted">· {sender.relation}</span>}
                   <span className="text-muted">· {new Date(m.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>
                 </div>
@@ -338,7 +339,7 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
                 {translated && (
                   <details className="mt-1 text-xs text-muted">
                     <summary className="cursor-pointer select-none">
-                      {m.kind === "voice" ? "Spoken" : "Written"} in {langName(m.original_lang)}
+                      {t.original} · {langNative(m.original_lang)}
                     </summary>
                     <p className="mt-1 text-sm text-ink/80">{m.original_text}</p>
                   </details>
@@ -346,12 +347,12 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {m.audio_id && (
                     <button onClick={() => playOriginal(m)} className="chip">
-                      {playing === `${m.id}:orig` ? "■ Stop" : `▶ ${mine ? "My" : "Their"} voice`}
+                      {playing === `${m.id}:orig` ? `■ ${t.stop}` : `▶ ${mine ? t.myVoice : t.theirVoice}`}
                     </button>
                   )}
                   {(!mine || translated) && (
                     <button onClick={() => hearInMyLanguage(m)} disabled={loadingTts === m.id} className="chip chip-accent">
-                      {loadingTts === m.id ? "…" : playing === `${m.id}:tts` ? "■ Stop" : `🔊 Hear in ${langNative(myLang)}`}
+                      {loadingTts === m.id ? "…" : playing === `${m.id}:tts` ? `■ ${t.stop}` : `🔊 ${t.listen}`}
                     </button>
                   )}
                 </div>
@@ -363,7 +364,7 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
         {sending && (
           <div className="flex justify-end">
             <div className="rounded-2xl rounded-br-md bg-mine/70 px-3.5 py-2.5 text-sm text-muted animate-pulse">
-              {sending === "voice" ? `Listening in ${langName(myLang)} and translating for everyone…` : "Translating for everyone…"}
+              {sending === "voice" ? t.sendingVoice : t.sendingText}
             </div>
           </div>
         )}
@@ -373,7 +374,7 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
       <footer className="border-t border-line bg-paper/95 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur">
         {error && (
           <p className="mb-2 rounded-lg bg-red-50 px-3 py-1.5 text-sm text-red-700" role="alert">
-            {error} <button className="underline" onClick={() => setError("")}>OK</button>
+            {error} <button className="underline" onClick={() => setError("")}>{t.ok}</button>
           </p>
         )}
         <div className="flex items-end gap-3">
@@ -389,20 +390,20 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
               }}
               rows={1}
               maxLength={1000}
-              placeholder="Type in any language…"
+              placeholder={t.typeHere}
               aria-label="Type a message"
               className={`max-h-32 min-h-[48px] flex-1 resize-none rounded-2xl border border-line bg-cream px-4 py-3 outline-none focus:border-terracotta ${bigMode ? "text-lg" : ""}`}
             />
             <button disabled={!text.trim() || !!sending} className="h-12 rounded-2xl bg-ink px-4 font-semibold text-cream disabled:opacity-30" aria-label="Send message">
-              Send
+              {t.send}
             </button>
           </form>
-          <Recorder big={bigMode} disabled={!!sending} onRecorded={sendVoice} />
+          <Recorder big={bigMode} disabled={!!sending} onRecorded={sendVoice} labels={t} />
         </div>
       </footer>
 
-      {sheet === "nudge" && <NudgeSheet profile={profile} myLang={myLang} onClose={() => setSheet(null)} />}
-      {sheet === "journal" && <JournalSheet profile={profile} onClose={() => setSheet(null)} />}
+      {sheet === "nudge" && <NudgeSheet profile={profile} t={t} onClose={() => setSheet(null)} />}
+      {sheet === "journal" && <JournalSheet profile={profile} t={t} onClose={() => setSheet(null)} />}
 
       <style>{`
         .chip{border-radius:999px;border:1px solid var(--line);background:var(--cream);padding:.3rem .7rem;font-size:.78rem;font-weight:600;color:var(--ink)}

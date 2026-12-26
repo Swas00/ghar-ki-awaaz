@@ -11,6 +11,7 @@ Ghar Ki Awaaz is a family voice-note room built on **Sarvam AI**:
 - 🔊 **Everyone hears it in theirs.** Bulbul reads it aloud in the listener's language, in a voice matching the sender.
 - 📞 **"Who should I call today?"** Sarvam 105B reads the family's recent notes and suggests who to call, what to ask (*"How did Nani's knee check-up go?"*) and a first line to say in *their* language, which Bulbul can speak so you can practise it.
 - 📖 **"This week in our family."** Sarvam 105B turns the week's voice notes into a short scrapbook story in your language, narrated by Bulbul.
+- 🗣️ **The whole app speaks your language.** Buttons, menus and hints are translated by Mayura into each member's language (cached once per language), so Nani never has to read English.
 - 👵 **Big & auto-read mode** for elders: large text, and new messages are read aloud automatically.
 
 > Built for the **Sarvam Year-End Hackathon 2026**, track **Resolution 06: Call Family More**.
@@ -22,7 +23,7 @@ Ghar Ki Awaaz is a family voice-note room built on **Sarvam AI**:
 | Product | Where in the code | What it does here |
 |---|---|---|
 | **Saaras** (`saaras:v4`) speech-to-text | [`src/lib/sarvam.ts` → `transcribe`](src/lib/sarvam.ts), [`/api/messages/voice`](src/app/api/messages/voice/route.ts) | Transcribes voice notes in the speaker's language (falls back to auto-detect) |
-| **Mayura** (`mayura:v1`) translation | [`translate`](src/lib/sarvam.ts), [`/api/messages/*`](src/app/api/messages), [`/api/tts`](src/app/api/tts/route.ts) | Translates each message into every family language, in a colloquial register; auto-detects typed language |
+| **Mayura** (`mayura:v1`) translation | [`translate`](src/lib/sarvam.ts), [`/api/messages/*`](src/app/api/messages), [`/api/tts`](src/app/api/tts/route.ts), [`/api/ui`](src/app/api/ui/route.ts), [`/api/nudge`](src/app/api/nudge/route.ts) | Translates each message into every family language (formal register for Indian languages so elders get pure native script); auto-detects typed language; translates the app's own interface; puts the call opener into the callee's language |
 | **Bulbul** (`bulbul:v4-flash`, falls back to `bulbul:v3`) text-to-speech | [`speak`](src/lib/sarvam.ts), [`/api/tts`](src/app/api/tts/route.ts), [`/api/speak`](src/app/api/speak/route.ts), [`/api/journal`](src/app/api/journal/route.ts) | "Hear in my language", spoken call openers, narrated weekly journal |
 | **Sarvam 105B** (`sarvam-105b`) chat completions, JSON mode | [`chatJSON`](src/lib/sarvam.ts), [`/api/nudge`](src/app/api/nudge/route.ts), [`/api/journal`](src/app/api/journal/route.ts) | Call nudges and the family memory journal, written in the reader's language |
 
@@ -86,6 +87,7 @@ src/
     family/{create,join,me}   create/join a family, poll messages, change language
     messages/{voice,text}     Saaras + Mayura pipeline
     tts, speak                Bulbul
+    ui                        app interface in your language (Mayura, cached)
     nudge, journal            Sarvam 105B (+ Bulbul narration)
     audio/[id]                stream stored audio to family members only
   components/                 Welcome, Room, Recorder, NudgeSheet, JournalSheet

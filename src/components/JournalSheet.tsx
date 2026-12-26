@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { api, b64ToUrl, playUrl, stopAudio, type Profile } from "@/lib/client";
 import Sheet from "./Sheet";
+import type { UiStrings } from "@/lib/ui-strings";
 
 type Journal = { title: string; story: string; highlights: string[] };
 
-export default function JournalSheet({ profile, onClose }: { profile: Profile; onClose: () => void }) {
+export default function JournalSheet({ profile, t, onClose }: { profile: Profile; t: UiStrings; onClose: () => void }) {
   const [journal, setJournal] = useState<Journal | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -41,11 +42,11 @@ export default function JournalSheet({ profile, onClose }: { profile: Profile; o
   }
 
   return (
-    <Sheet title="📖 This week in our family" onClose={onClose}>
+    <Sheet title={`📖 ${t.journal}`} onClose={onClose}>
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       {!journal && !error && (
         <div className="space-y-3 py-2" aria-busy>
-          <p className="text-sm text-muted">Gathering this week&apos;s voices into a story…</p>
+          <p className="text-sm text-muted">{t.gathering}</p>
           <div className="h-40 animate-pulse rounded-xl bg-line/50" />
         </div>
       )}
@@ -57,7 +58,7 @@ export default function JournalSheet({ profile, onClose }: { profile: Profile; o
           </div>
           {audioUrl && (
             <button onClick={toggle} className="w-full rounded-xl bg-leaf py-3 font-semibold text-white shadow-md">
-              {playing ? "■ Stop" : "🔊 Listen to this week's story"}
+              {playing ? `■ ${t.stop}` : `🔊 ${t.listenStory}`}
             </button>
           )}
           {journal.highlights?.length > 0 && (

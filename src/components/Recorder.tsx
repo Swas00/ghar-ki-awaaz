@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { UiStrings } from "@/lib/ui-strings";
 
 const MAX_SECONDS = 29; // Saaras REST accepts clips up to 30 seconds
 
@@ -10,10 +11,10 @@ function pickMime(): string {
   return options.find((m) => MediaRecorder.isTypeSupported(m)) ?? "";
 }
 
-type Props = { disabled?: boolean; big?: boolean; onRecorded: (blob: Blob) => void };
+type Props = { disabled?: boolean; big?: boolean; onRecorded: (blob: Blob) => void; labels: UiStrings };
 
 /** Tap once to start, tap again to send. Easier for elders than press-and-hold. */
-export default function Recorder({ disabled, big, onRecorded }: Props) {
+export default function Recorder({ disabled, big, onRecorded, labels }: Props) {
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState("");
@@ -43,7 +44,7 @@ export default function Recorder({ disabled, big, onRecorded }: Props) {
         const tooShort = Date.now() - startedAt.current < 700;
         setRecording(false);
         setSeconds(0);
-        if (tooShort || blob.size < 1500) setError("That was too short. Tap, speak, then tap again.");
+        if (tooShort || blob.size < 1500) setError(labels.tooShort);
         else onRecorded(blob);
       };
       recRef.current = rec;
@@ -56,7 +57,7 @@ export default function Recorder({ disabled, big, onRecorded }: Props) {
         if (s >= MAX_SECONDS && rec.state === "recording") rec.stop();
       }, 250);
     } catch {
-      setError("Please allow microphone access to send a voice note.");
+      setError(labels.micDenied);
     }
   }
 
@@ -92,7 +93,7 @@ export default function Recorder({ disabled, big, onRecorded }: Props) {
         )}
       </button>
       <span className={`mt-1.5 text-xs font-medium ${recording ? "text-terracotta-dark" : "text-muted"}`}>
-        {recording ? `0:${String(seconds).padStart(2, "0")} · tap to send` : "Tap to speak"}
+        {recording ? `0:${String(seconds).padStart(2, "0")} · ${labels.tapToSend}` : labels.tapToSpeak}
       </span>
       {error && <span className="mt-1 max-w-[14rem] text-center text-xs text-red-700">{error}</span>}
     </div>
