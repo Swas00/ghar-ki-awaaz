@@ -92,7 +92,7 @@ export default function Recorder({ disabled, big, onRecorded, labels }: Props) {
           </svg>
         )}
       </button>
-      <span className={`mt-1.5 text-xs font-medium ${recording ? "text-terracotta-dark" : "text-muted"}`}>
+      <span className={`mt-1.5 max-w-[6.5rem] text-center text-xs font-medium leading-tight ${recording ? "text-terracotta-dark" : "text-muted"}`}>
         {recording ? `0:${String(seconds).padStart(2, "0")} · ${labels.tapToSend}` : labels.tapToSpeak}
       </span>
       {error && <span className="mt-1 max-w-[14rem] text-center text-xs text-red-700">{error}</span>}
