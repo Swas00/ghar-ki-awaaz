@@ -25,7 +25,13 @@ export function familyContext(family: Family, messages: Message[], viewer: Membe
       const who = byId.get(m.sender_id)?.name ?? "Someone";
       const text = m.translations["en-IN"] ?? m.original_text;
       const when = new Date(m.created_at).toISOString().slice(0, 16).replace("T", " ");
-      return `[${when}] ${who}: ${text}`;
+      const flag =
+        m.insight && m.insight.concern >= 0.6
+          ? ` [Sarvam Prism: possible ${m.insight.topic} concern, ${Math.round(m.insight.concern * 100)}% likely; call ${
+              m.insight.urgency >= 2.5 ? "right now" : m.insight.urgency >= 1.5 ? "today" : "this week"
+            }]`
+          : "";
+      return `[${when}] ${who}: ${text}${flag}`;
     })
     .join("\n");
 

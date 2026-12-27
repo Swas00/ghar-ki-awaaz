@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { fail, identityFrom, uniqueLangs } from "@/lib/http";
 import { normaliseLang } from "@/lib/langs";
 import { transcribe, translate } from "@/lib/sarvam";
+import { analyseMessage } from "@/lib/insight";
 
 export const maxDuration = 60;
 
@@ -57,6 +58,9 @@ export async function POST(req: Request) {
       mime,
       translations,
     });
+    // Sarvam Prism: does this person need someone to check on them?
+    await analyseMessage(id, messageId, me, translations["en-IN"] ?? stt.transcript);
+    timing.prism = Date.now() - t0 - timing.family - timing.saaras - timing.mayura;
     timing.total = Date.now() - t0;
     console.log("voice note timing (ms)", JSON.stringify(timing));
     return Response.json({ id: messageId, timing });

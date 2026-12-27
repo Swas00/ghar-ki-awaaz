@@ -18,8 +18,12 @@ type Message = {
   original_lang: string;
   audio_id: string | null;
   translations: Record<string, string>;
+  insight?: { concern: number; topic: string; urgency: number } | null;
   created_at: string;
 };
+
+const CONCERN = 0.6;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const COLORS = ["#c4552d", "#3f7d5a", "#7b4fa3", "#2f6ea3", "#b07d12", "#a33f6b", "#4b6b2f"];
 const colorFor = (id: string, members: Member[]) => COLORS[Math.max(0, members.findIndex((m) => m.id === id)) % COLORS.length];
@@ -38,6 +42,7 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
   const [menu, setMenu] = useState(false);
   const [sheet, setSheet] = useState<null | "nudge" | "journal">(null);
   const [copied, setCopied] = useState(false);
+  const [now, setNow] = useState(0); // refreshed on every poll, used for "recent" checks
   const listRef = useRef<HTMLDivElement>(null);
   const seen = useRef<Set<string> | null>(null);
   const queue = useRef<string[]>([]);
@@ -57,6 +62,7 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
       const r = await api<{ family: Family; messages: Message[] }>("/api/family/me", { profile });
       setFamily(r.family);
       setMessages(r.messages);
+      setNow(Date.now());
       if (!seen.current) seen.current = new Set(r.messages.map((m) => m.id));
       else {
         const fresh = r.messages.filter((m) => !seen.current!.has(m.id));
@@ -228,6 +234,16 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
   }
 
   const others = family.members.filter((m) => m.id !== me.id);
+  // Sarvam Prism flagged a recent message from someone else as a possible concern.
+  const alert = [...messages]
+    .reverse()
+    .find(
+      (m) =>
+        m.sender_id !== me.id &&
+        (m.insight?.concern ?? 0) >= CONCERN &&
+        now - new Date(m.created_at).getTime() < 2 * DAY_MS,
+    );
+  const alertFrom = alert ? byId.get(alert.sender_id) : undefined;
   const T = bigMode ? "text-xl" : "text-[15px]";
 
   return (
@@ -290,6 +306,25 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
         )}
       </header>
 
+      {/* ---------- Sarvam Prism alert ---------- */}
+      {alert && alertFrom && (
+        <button
+          onClick={() => setSheet("nudge")}
+          className="mx-4 mt-3 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-left rise"
+        >
+          <span className="text-2xl" aria-hidden>💛</span>
+          <span className="min-w-0 flex-1 leading-tight">
+            <span className="block text-sm font-semibold text-red-900">{t.mayNeedYou}</span>
+            <span className="mt-0.5 block truncate text-sm text-red-900/80">
+              <b>{alertFrom.name}</b>: {alert.translations[myLang] ?? alert.original_text}
+            </span>
+            <span className="mt-1 block text-xs font-semibold text-red-700">
+              {t.callNow} → <span className="font-normal text-red-700/70">Sarvam Prism</span>
+            </span>
+          </span>
+        </button>
+      )}
+
       {/* ---------- AI helpers ---------- */}
       <div className="flex gap-2 px-4 pt-3">
         <button onClick={() => setSheet("nudge")} className="flex flex-1 items-center gap-2 rounded-xl border border-turmeric/40 bg-turmeric/15 px-3 py-2.5 text-left transition hover:bg-turmeric/25">
@@ -336,6 +371,11 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
                   <span className="text-muted">· {new Date(m.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>
                 </div>
                 <p className={`${T} leading-snug whitespace-pre-wrap`}>{shown}</p>
+                {(m.insight?.concern ?? 0) >= CONCERN && (
+                  <p className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-800">
+                    💛 {t.needsAttention}
+                  </p>
+                )}
                 {translated && (
                   <details className="mt-1 text-xs text-muted">
                     <summary className="cursor-pointer select-none">

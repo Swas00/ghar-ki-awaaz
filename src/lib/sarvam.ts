@@ -220,3 +220,27 @@ function extractJSON<T>(raw: string): T {
   }
   throw new SarvamError(502, "Sarvam 105B returned incomplete JSON");
 }
+
+/* ------------------------------------------------------------------ */
+/* Sarvam Prism: Decisions API (calibrated yes/no, choice, score)      */
+/* ------------------------------------------------------------------ */
+type Question =
+  | { type: "noul"; instructions: string; criteria?: { true: string; false: string } }
+  | { type: "choice"; instructions?: string; criteria: Record<string, string> }
+  | { type: "score"; instructions?: string; criteria: string[] };
+
+export type Answer =
+  | { type: "noul"; noul: number }
+  | { type: "choice"; choice: string; probabilities: Record<string, number>; confidence?: number }
+  | { type: "score"; score: number; probabilities: Record<string, number>; legend?: Record<string, string> };
+
+export async function decide(state: string | Record<string, unknown>, questions: Record<string, Question>) {
+  const res = await fetch(`${BASE}/v2/systemone`, {
+    method: "POST",
+    headers: { "api-subscription-key": key(), "Content-Type": "application/json" },
+    body: JSON.stringify({ model: "sarvam-prism", state, questions }),
+  });
+  await check(res, "Sarvam Prism decision");
+  const data = await res.json();
+  return (data.answers ?? {}) as Record<string, Answer>;
+}

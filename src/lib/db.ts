@@ -23,6 +23,7 @@ export type Message = {
   original_lang: string;
   audio_id: string | null;
   translations: Record<string, string>;
+  insight: { concern: number; topic: string; urgency: number } | null;
   created_at: string;
 };
 
@@ -99,6 +100,8 @@ export const db = {
     rpc<Record<string, string> | null>("get_ui_strings", { p_lang: lang, p_version: version }),
   putUiStrings: (lang: string, version: number, strings: Record<string, string>) =>
     rpc<null>("put_ui_strings", { p_lang: lang, p_version: version, p_strings: strings }),
+  setInsight: (id: Identity, messageId: string, insight: Record<string, unknown>) =>
+    rpc<null>("set_insight", { ...auth(id), p_message: messageId, p_insight: insight }),
   setTranslation: (id: Identity, messageId: string, lang: string, text: string) =>
     rpc<null>("set_translation", { ...auth(id), p_message: messageId, p_lang: lang, p_text: text }),
 };

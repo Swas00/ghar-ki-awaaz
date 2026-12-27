@@ -288,3 +288,33 @@ begin
   insert into ui_strings(lang, version, strings) values (p_lang, p_version, p_strings)
   on conflict (lang, version) do update set strings = excluded.strings, created_at = now();
 end $$;
+
+-- Sarvam Prism "check-in" signal for each message (concern probability, topic, urgency).
+alter table public.messages add column if not exists insight jsonb;
+
+create or replace function public.set_insight(p_member uuid, p_token uuid, p_message uuid, p_insight jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+declare fid uuid;
+begin
+  fid := _auth(p_member, p_token);
+  update messages set insight = p_insight where id = p_message and family_id = fid;
+end $$;
+
+create or replace function public.list_messages(p_member uuid, p_token uuid, p_limit int default 200)
+returns json language plpgsql security definer set search_path = public as $$
+declare fid uuid;
+begin
+  fid := _auth(p_member, p_token);
+  return (select coalesce(json_agg(row_to_json(x) order by x.created_at), '[]'::json) from (
+    select id, sender_id, kind, original_text, original_lang, audio_id, translations, insight, created_at
+    from messages where family_id = fid order by created_at desc limit least(p_limit, 500)) x);
+end $$;
+
+create or replace function public.get_message(p_member uuid, p_token uuid, p_message uuid)
+returns json language plpgsql security definer set search_path = public as $$
+declare fid uuid;
+begin
+  fid := _auth(p_member, p_token);
+  return (select row_to_json(x) from (select id, sender_id, kind, original_text, original_lang, audio_id, translations, insight, created_at
+    from messages where id = p_message and family_id = fid) x);
+end $$;

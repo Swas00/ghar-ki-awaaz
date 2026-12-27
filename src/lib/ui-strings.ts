@@ -3,7 +3,7 @@
 // language with Sarvam Mayura and caches it, so Nani sees buttons in Odia too.
 // Bump UI_VERSION whenever these strings change, so caches are refreshed.
 
-export const UI_VERSION = 2;
+export const UI_VERSION = 3;
 
 export const UI_EN = {
   whoCall: "Who should I call today?",
@@ -44,6 +44,9 @@ export const UI_EN = {
   listenStory: "Listen to this week's story",
   opening: "Loading your family messages…",
   ok: "OK",
+  needsAttention: "This message may need your attention",
+  mayNeedYou: "Someone in your family may need you today",
+  callNow: "See who to call",
 } as const;
 
 export type UiKey = keyof typeof UI_EN;

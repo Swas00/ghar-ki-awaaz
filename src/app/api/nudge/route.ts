@@ -33,7 +33,8 @@ export async function POST(req: Request) {
 You read a family's recent voice notes and help ONE person decide who to call today and what to talk about.
 Be specific: refer to real things people mentioned (health, exams, festivals, food, travel). Never invent events that are not in the messages.
 If there are few messages, suggest gentle, general but culturally natural questions.
-Prefer the person they have heard from least, or someone who mentioned something worth following up.
+If any message is flagged by Sarvam Prism as a possible concern, the person who sent it comes first: suggest calling them and ask about it gently.
+Otherwise prefer the person they have heard from least, or someone who mentioned something worth following up.
 Respond ONLY with a JSON object.`;
 
     // The person we've heard from least is the fallback callee.

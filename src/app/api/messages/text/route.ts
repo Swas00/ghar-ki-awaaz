@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { fail, identityFrom, uniqueLangs } from "@/lib/http";
 import { normaliseLang } from "@/lib/langs";
 import { translate } from "@/lib/sarvam";
+import { analyseMessage } from "@/lib/insight";
 
 /** A typed message: Mayura detects its language and translates it for everyone. */
 export async function POST(req: Request) {
@@ -31,6 +32,8 @@ export async function POST(req: Request) {
     });
 
     const messageId = await db.addMessage(id, { kind: "text", text: clean, lang: source, translations });
+    // Sarvam Prism: does this person need someone to check on them?
+    await analyseMessage(id, messageId, me, translations["en-IN"] ?? clean);
     return Response.json({ id: messageId });
   } catch (e) {
     return fail(e);
