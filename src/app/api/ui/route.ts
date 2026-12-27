@@ -21,11 +21,24 @@ export async function GET(req: NextRequest) {
 
     const cached = await db.getUiStrings(lang, UI_VERSION);
     if (cached && Object.keys(UI_EN).every((k) => typeof cached[k] === "string" && cached[k])) {
-      return Response.json({ lang, strings: cached, cached: true }, { headers: { "Cache-Control": "public, max-age=3600" } });
+      const { _src, ...strings } = cached;
+      void _src;
+      return Response.json({ lang, strings, cached: true }, { headers: { "Cache-Control": "public, max-age=3600" } });
     }
 
     const keys = Object.keys(UI_EN) as UiKey[];
     const out: Partial<Record<UiKey, string>> = {};
+
+    // Reuse the previous version's translations for strings whose English hasn't changed,
+    // so adding a few new strings doesn't re-translate the whole interface.
+    const previous = UI_VERSION > 1 ? await db.getUiStrings(lang, UI_VERSION - 1) : null;
+    if (previous) {
+      const src = (previous._src ?? null) as unknown as Record<string, string> | null;
+      for (const k of keys) {
+        const same = src ? src[k] === UI_EN[k] : true;
+        if (same && typeof previous[k] === "string" && previous[k]) out[k] = previous[k];
+      }
+    }
     const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
     const run = async (todo: UiKey[], batch: number, pause: number) => {
@@ -48,7 +61,7 @@ export async function GET(req: NextRequest) {
     };
 
     // Small batches with pauses stay under Sarvam's rate limit; then retry whatever failed, slower.
-    await run(keys, 4, 250);
+    await run(keys.filter((k) => !out[k]), 4, 250);
     for (const pause of [1000, 2500]) {
       const missing = keys.filter((k) => !out[k]);
       if (!missing.length) break;
@@ -60,7 +73,8 @@ export async function GET(req: NextRequest) {
     for (const k of keys) if (!out[k]) out[k] = UI_EN[k]; // English for anything still missing
 
     // Only cache a complete translation; partial results are retried next time.
-    if (failed === 0) await db.putUiStrings(lang, UI_VERSION, out as Record<string, string>);
+    // _src records the English each translation came from, for the next version's reuse check.
+    if (failed === 0) await db.putUiStrings(lang, UI_VERSION, { ...(out as Record<string, string>), _src: UI_EN } as unknown as Record<string, string>);
     return Response.json({ lang, strings: out, cached: false, failed });
   } catch (e) {
     return fail(e);

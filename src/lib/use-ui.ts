@@ -34,7 +34,9 @@ export function useUi(lang: string): UiStrings {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (cancelled || !d?.strings) return;
-        setStrings({ ...UI_EN, ...d.strings });
+        const { _src, ...strings } = d.strings;
+        void _src;
+        setStrings({ ...UI_EN, ...strings });
         if (!d.failed) {
           try {
             localStorage.setItem(KEY(lang), JSON.stringify(d.strings));

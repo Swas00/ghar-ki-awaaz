@@ -371,7 +371,7 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
                   <span className="text-muted">· {new Date(m.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>
                 </div>
                 <p className={`${T} leading-snug whitespace-pre-wrap`}>{shown}</p>
-                {(m.insight?.concern ?? 0) >= CONCERN && (
+                {!mine && (m.insight?.concern ?? 0) >= CONCERN && (
                   <p className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-800">
                     💛 {t.needsAttention}
                   </p>
