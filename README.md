@@ -17,6 +17,8 @@ Ghar Ki Awaaz is a family voice-note room built on **Sarvam AI**:
 
 > Built for the **Sarvam Year-End Hackathon 2026**, track **Resolution 06: Call Family More**.
 
+🎬 **Demo video (60 s, with real Sarvam audio):** [demo/ghar-ki-awaaz-demo.mp4](demo/ghar-ki-awaaz-demo.mp4) · **Live:** [ghar-ki-awaaz.vercel.app](https://ghar-ki-awaaz.vercel.app)
+
 ---
 
 ## Sarvam AI products used (5)
