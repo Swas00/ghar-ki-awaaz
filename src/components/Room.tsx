@@ -7,6 +7,10 @@ import Recorder from "./Recorder";
 import { useUi } from "@/lib/use-ui";
 import NudgeSheet from "./NudgeSheet";
 import JournalSheet from "./JournalSheet";
+import DictateButton from "./DictateButton";
+import LetterSheet from "./LetterSheet";
+import SearchSheet from "./SearchSheet";
+import WishSheet from "./WishSheet";
 
 type Member = { id: string; name: string; relation: string | null; language_code: string; voice_gender: "female" | "male" };
 type Family = { id: string; code: string; name: string; members: Member[] };
@@ -40,7 +44,7 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
   const [loadingTts, setLoadingTts] = useState<string | null>(null);
   const [bigMode, setBigMode] = useState(false);
   const [menu, setMenu] = useState(false);
-  const [sheet, setSheet] = useState<null | "nudge" | "journal">(null);
+  const [sheet, setSheet] = useState<null | "nudge" | "journal" | "letter" | "search" | "wish">(null);
   const [copied, setCopied] = useState(false);
   const [now, setNow] = useState(0); // refreshed on every poll, used for "recent" checks
   const listRef = useRef<HTMLDivElement>(null);
@@ -343,6 +347,21 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
         </button>
       </div>
 
+      <div className="flex gap-2 px-4 pt-2">
+        {(
+          [
+            ["letter", "📄", t.readLetter, t.readLetterSub],
+            ["search", "🔍", t.findMemory, t.findMemorySub],
+            ["wish", "🎬", t.videoWish, t.videoWishSub],
+          ] as const
+        ).map(([key, icon, title, sub]) => (
+          <button key={key} onClick={() => setSheet(key)} title={sub} className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-paper px-2 py-2 text-xs font-semibold leading-tight hover:border-terracotta/50">
+            <span aria-hidden>{icon}</span>
+            {title}
+          </button>
+        ))}
+      </div>
+
       {/* ---------- messages ---------- */}
       <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
         {messages.length === 0 && (
@@ -363,7 +382,7 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
           const shown = m.translations[myLang] ?? m.original_text;
           const translated = m.original_lang !== myLang;
           return (
-            <article key={m.id} className={`flex rise ${mine ? "justify-end" : "justify-start"}`}>
+            <article key={m.id} id={`m-${m.id}`} className={`flex rise ${mine ? "justify-end" : "justify-start"}`}>
               <div className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 shadow-sm ${mine ? "rounded-br-md bg-mine" : "rounded-bl-md border border-line bg-paper"}`}>
                 <div className="mb-0.5 flex items-center gap-1.5 text-xs">
                   <b style={{ color: sender ? colorFor(sender.id, family.members) : undefined }}>{mine ? t.you : sender?.name ?? "…"}</b>
@@ -434,6 +453,13 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
               aria-label="Type a message"
               className={`max-h-32 min-h-[48px] flex-1 resize-none rounded-2xl border border-line bg-cream px-4 py-3 outline-none focus:border-terracotta ${bigMode ? "text-lg" : ""}`}
             />
+            <DictateButton
+              profile={profile}
+              t={t}
+              disabled={!!sending}
+              onText={(words) => setText((v) => (v ? `${v} ${words}` : words).slice(0, 1000))}
+              onError={setError}
+            />
             <button disabled={!text.trim() || !!sending} className="h-12 rounded-2xl bg-ink px-4 font-semibold text-cream disabled:opacity-30" aria-label="Send message">
               {t.send}
             </button>
@@ -444,6 +470,30 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
 
       {sheet === "nudge" && <NudgeSheet profile={profile} t={t} onClose={() => setSheet(null)} />}
       {sheet === "journal" && <JournalSheet profile={profile} t={t} onClose={() => setSheet(null)} />}
+      {sheet === "letter" && (
+        <LetterSheet profile={profile} t={t} lang={myLang} onClose={() => setSheet(null)} onSent={() => { setSheet(null); load(); }} />
+      )}
+      {sheet === "search" && (
+        <SearchSheet
+          profile={profile}
+          t={t}
+          onClose={() => setSheet(null)}
+          describe={(id) => {
+            const m = messages.find((x) => x.id === id);
+            if (!m) return null;
+            return {
+              who: m.sender_id === me.id ? t.you : (byId.get(m.sender_id)?.name ?? "…"),
+              text: m.translations[myLang] ?? m.original_text,
+              when: new Date(m.created_at).toLocaleDateString([], { day: "numeric", month: "short" }),
+            };
+          }}
+          onPick={(id) => {
+            setSheet(null);
+            setTimeout(() => document.getElementById(`m-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+          }}
+        />
+      )}
+      {sheet === "wish" && <WishSheet profile={profile} t={t} others={others.filter((m) => m.language_code !== myLang)} onClose={() => setSheet(null)} />}
 
       <style>{`
         .chip{border-radius:999px;border:1px solid var(--line);background:var(--cream);padding:.3rem .7rem;font-size:.78rem;font-weight:600;color:var(--ink)}

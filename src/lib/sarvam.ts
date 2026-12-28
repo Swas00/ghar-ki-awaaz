@@ -3,8 +3,14 @@
 //   Mayura  -> translation             POST /translate
 //   Bulbul  -> text-to-speech          POST /text-to-speech
 //   Sarvam 105B -> chat completions    POST /v1/chat/completions
+//   Sarvam Prism -> decisions          POST /v2/systemone
+//   Dictate -> clean written text      POST /v2/dictate
+//   Document AI -> read a photo/PDF    POST /doc-ai/v1/job/parse
+//   Token Factory -> embeddings        POST /v2/embeddings (EmbeddingGemma 2)
+//   Content Studio -> video dubbing    POST /dubbing/jobs
 // Docs: https://docs.sarvam.ai
 import "server-only";
+import { unzipSync, strFromU8 } from "fflate";
 
 const BASE = "https://api.sarvam.ai";
 
@@ -243,4 +249,124 @@ export async function decide(state: string | Record<string, unknown>, questions:
   await check(res, "Sarvam Prism decision");
   const data = await res.json();
   return (data.answers ?? {}) as Record<string, Answer>;
+}
+
+/* ------------------------------------------------------------------ */
+/* Dictate: speech -> clean, punctuated text for the message box       */
+/* ------------------------------------------------------------------ */
+export async function dictate(audio: Blob, filename: string, languageCode: string, names: string[]): Promise<string> {
+  const form = new FormData();
+  form.append("file", audio, filename);
+  form.append("language_code", languageCode);
+  form.append("style", JSON.stringify({ preset: "clean" }));
+  // Family names as vocabulary, so "Nani" or "Meena" come out spelled right.
+  if (names.length) form.append("vocabulary", JSON.stringify(names.map((word) => ({ word }))));
+  const res = await fetch(`${BASE}/v2/dictate`, { method: "POST", headers: { "api-subscription-key": key() }, body: form });
+  await check(res, "Dictate");
+  const data = await res.json();
+  return String(data.text ?? "").trim();
+}
+
+/* ------------------------------------------------------------------ */
+/* Document AI (Sarvam Vision): read a photographed letter             */
+/* ------------------------------------------------------------------ */
+const DOC = `${BASE}/doc-ai/v1`;
+
+export async function startParse(file: Blob, filename: string): Promise<string> {
+  const form = new FormData();
+  form.append("file", file, filename);
+  form.append("output_format", "md");
+  form.append("content_type", "mixed"); // printed and handwritten
+  const res = await fetch(`${DOC}/job/parse`, { method: "POST", headers: { "api-subscription-key": key() }, body: form });
+  await check(res, "Document AI parse");
+  return (await res.json()).job_id as string;
+}
+
+/** Returns null while the job is running, else the document as plain text. */
+export async function parseResult(jobId: string): Promise<string | null> {
+  const headers = { "api-subscription-key": key() };
+  const res = await fetch(`${DOC}/job/${encodeURIComponent(jobId)}/status`, { headers, cache: "no-store" });
+  await check(res, "Document AI status");
+  const { status } = await res.json();
+  if (status === "failed" || status === "rejected") throw new SarvamError(502, `Document AI job ${status}`);
+  if (status !== "completed" && status !== "partially_completed") return null;
+
+  const dl = await fetch(`${DOC}/job/${encodeURIComponent(jobId)}/download-url`, { headers, cache: "no-store" });
+  await check(dl, "Document AI download-url");
+  const zip = await fetch((await dl.json()).url, { cache: "no-store" });
+  await check(zip, "Document AI download");
+  const files = unzipSync(new Uint8Array(await zip.arrayBuffer()));
+  const md = Object.keys(files)
+    .filter((n) => n.endsWith(".md"))
+    .sort()
+    .map((n) => strFromU8(files[n]))
+    .join("\n\n");
+  return md
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "") // embedded images
+    .replace(/<[^>]+>/g, " ")
+    .replace(/^\s*\|?[\s:|-]+\|?\s*$/gm, "") // table rules
+    .replace(/[#*_`|>]+/g, " ")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n\s*\n+/g, "\n")
+    .trim();
+}
+
+/* ------------------------------------------------------------------ */
+/* Token Factory: EmbeddingGemma 2, to search family memories          */
+/* ------------------------------------------------------------------ */
+export async function embed(input: string[]): Promise<number[][]> {
+  const res = await fetch(`${BASE}/v2/embeddings`, {
+    method: "POST",
+    headers: { "api-subscription-key": key(), "Content-Type": "application/json" },
+    body: JSON.stringify({ model: "embeddinggemma-2", input }),
+  });
+  await check(res, "Token Factory embeddings");
+  const data = await res.json();
+  const out: number[][] = [];
+  for (const d of data.data ?? []) out[d.index] = d.embedding;
+  if (out.length !== input.length) throw new SarvamError(502, "Token Factory returned too few embeddings");
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Content Studio: dub a video wish into a family member's language    */
+/* ------------------------------------------------------------------ */
+const DUB = `${BASE}/dubbing/jobs`;
+
+export async function startDub(video: Blob, mime: string, from: string, to: string): Promise<string> {
+  const headers = { "api-subscription-key": key(), "Content-Type": "application/json" };
+  const created = await fetch(DUB, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ src_lang: from, target_langs: [to], num_speakers: 1, job_name: "ghar-ki-awaaz-wish" }),
+  });
+  await check(created, "Content Studio dubbing create");
+  const { data } = await created.json();
+  // The upload URL is signed; the API key must not be sent to it.
+  const put = await fetch(data.upload_url, {
+    method: "PUT",
+    headers: { "Content-Type": mime, "x-ms-blob-type": "BlockBlob" },
+    body: video,
+  });
+  await check(put, "Content Studio upload");
+  const started = await fetch(`${DUB}/${data.job_id}/start`, { method: "POST", headers });
+  await check(started, "Content Studio dubbing start");
+  return data.job_id as string;
+}
+
+export async function dubStatus(jobId: string): Promise<{ done: boolean; url: string | null }> {
+  const headers = { "api-subscription-key": key() };
+  const id = encodeURIComponent(jobId);
+  const res = await fetch(`${DUB}/${id}/export-status`, { headers, cache: "no-store" });
+  if (res.ok) {
+    const exports: { export_type: string; status: string; download_url?: string }[] = (await res.json()).data?.exports ?? [];
+    const video = exports.find((e) => e.export_type === "video");
+    if (video?.status === "completed" && video.download_url) return { done: true, url: video.download_url };
+    if (video?.status === "failed") throw new SarvamError(502, "Dubbing export failed");
+  }
+  const live = await fetch(`${DUB}/${id}/live-status`, { headers, cache: "no-store" });
+  await check(live, "Content Studio dubbing status");
+  const body = await live.json();
+  if ((body.data?.status ?? body.status) === "failed") throw new SarvamError(502, "Dubbing failed");
+  return { done: false, url: null };
 }

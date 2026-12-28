@@ -3,7 +3,7 @@
 // language with Sarvam Mayura and caches it, so Nani sees buttons in Odia too.
 // Bump UI_VERSION whenever these strings change, so caches are refreshed.
 
-export const UI_VERSION = 3;
+export const UI_VERSION = 4;
 
 export const UI_EN = {
   whoCall: "Who should I call today?",
@@ -47,6 +47,29 @@ export const UI_EN = {
   needsAttention: "This message may need your attention",
   mayNeedYou: "Someone in your family may need you today",
   callNow: "See who to call",
+  dictateStart: "Speak instead of typing",
+  dictateStop: "Finish speaking",
+  writing: "Writing your words…",
+  readLetter: "Read a letter",
+  readLetterSub: "Photo of a letter or prescription",
+  choosePhoto: "Take or choose a photo",
+  readingLetter: "Reading the letter…",
+  letterNote: "Computer reading can make mistakes. Check medicine names and amounts with your doctor or family.",
+  shareFamily: "Send to the family",
+  findMemory: "Find a memory",
+  findMemorySub: "Search what your family said",
+  searchHint: "For example: when did we talk about the festival?",
+  search: "Search",
+  searching: "Searching…",
+  noMatch: "Nothing found yet.",
+  videoWish: "Video wish",
+  videoWishSub: "Dubbed into their language",
+  chooseVideo: "Choose a short video (about 15 seconds)",
+  forWhom: "Who is it for?",
+  makeWish: "Dub this video",
+  dubbing: "Dubbing your video. This can take a few minutes, keep this open.",
+  download: "Download video",
+  noOtherLang: "Everyone in your family already speaks your language.",
 } as const;
 
 export type UiKey = keyof typeof UI_EN;
