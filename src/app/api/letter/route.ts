@@ -1,10 +1,25 @@
 import { connection } from "next/server";
 import { db } from "@/lib/db";
 import { fail, identityFrom } from "@/lib/http";
-import { normaliseLang } from "@/lib/langs";
 import { parseResult, startParse, translate } from "@/lib/sarvam";
 
 export const maxDuration = 60;
+
+const SCRIPTS: [string, RegExp][] = [
+  ["en-IN", /[A-Za-z]/g],
+  ["hi-IN", /[\u0900-\u097F]/g],
+  ["bn-IN", /[\u0980-\u09FF]/g],
+  ["pa-IN", /[\u0A00-\u0A7F]/g],
+  ["gu-IN", /[\u0A80-\u0AFF]/g],
+  ["od-IN", /[\u0B00-\u0B7F]/g],
+  ["ta-IN", /[\u0B80-\u0BFF]/g],
+  ["te-IN", /[\u0C00-\u0C7F]/g],
+  ["kn-IN", /[\u0C80-\u0CFF]/g],
+  ["ml-IN", /[\u0D00-\u0D7F]/g],
+];
+
+const dominantScript = (text: string) =>
+  SCRIPTS.map(([code, re]) => [code, text.match(re)?.length ?? 0] as const).sort((a, b) => b[1] - a[1])[0][0];
 
 /** Sarvam Document AI: start reading a photo of a letter, card or prescription. */
 export async function POST(req: Request) {
@@ -47,14 +62,15 @@ export async function GET(req: Request) {
     }
     if (chunk) chunks.push(chunk);
 
+    // Judge the language by the script on the page: guessing wrong would reword a
+    // prescription. Devanagari is Hindi or Marathi, so a Marathi reader keeps theirs.
+    const script = dominantScript(original);
+    const source = script === "hi-IN" && me.language_code === "mr-IN" ? "mr-IN" : script;
+    // Already in the reader's language: show the words exactly as written.
+    if (source === me.language_code) return Response.json({ done: true, text: original.slice(0, 2400), original, source });
+
     const parts: string[] = [];
-    let source: string | null = null;
-    for (const c of chunks) {
-      const r = await translate(c, "auto", me.language_code);
-      source ??= r.source;
-      // Already in the reader's language: keep the words as written.
-      parts.push(r.source && normaliseLang(r.source, me.language_code) === me.language_code ? c : r.text);
-    }
+    for (const c of chunks) parts.push((await translate(c, source, me.language_code, true)).text);
     return Response.json({ done: true, text: parts.join("\n"), original, source });
   } catch (e) {
     return fail(e);

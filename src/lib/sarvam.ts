@@ -68,6 +68,7 @@ export async function translate(
   input: string,
   source: string | "auto",
   target: string,
+  forceFormal = false, // letters: stay close to the page, no chatty rewording
 ): Promise<{ text: string; source: string | null }> {
   if (source === target) return { text: input, source };
   const body = (mode: string) =>
@@ -82,7 +83,7 @@ export async function translate(
   // Into English, everyday colloquial reads naturally. Into Indian languages, "formal"
   // keeps native words and full meaning (colloquial modes left English words like
   // "knee" in Odia and dropped details in Tamil during testing) and elders read it best.
-  const mode = target === "en-IN" ? "modern-colloquial" : "formal";
+  const mode = target === "en-IN" && !forceFormal ? "modern-colloquial" : "formal";
   let res = await fetch(`${BASE}/translate`, {
     method: "POST",
     headers: { "api-subscription-key": key(), "Content-Type": "application/json" },
