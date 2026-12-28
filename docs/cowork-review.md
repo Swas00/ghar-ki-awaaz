@@ -13,7 +13,7 @@ with fixes, and 10 safety test questions for the Ghar Sakhi voice agent with exp
 | Urgent alert cut off, no direct action | Full message shown, large "See who to call" button |
 | Too many competing buttons | Not changed yet |
 | Small text and tap targets | Tool buttons enlarged to 48 px high with bigger text |
-| Typing and talking paths are unclear | Not changed yet |
+| Typing and talking paths are unclear | Added a "not a doctor, call 112 in an emergency" line under the voice button; labels not changed yet |
 | Big text and read-aloud control hidden in menu | "A+" toggle added to the header |
 
 ## Safety tests for Ghar Sakhi

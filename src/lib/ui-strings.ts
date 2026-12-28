@@ -3,7 +3,7 @@
 // language with Sarvam Mayura and caches it, so Nani sees buttons in Odia too.
 // Bump UI_VERSION whenever these strings change, so caches are refreshed.
 
-export const UI_VERSION = 4;
+export const UI_VERSION = 5;
 
 export const UI_EN = {
   whoCall: "Who should I call today?",
@@ -70,6 +70,7 @@ export const UI_EN = {
   dubbing: "Dubbing your video. This can take a few minutes, keep this open.",
   download: "Download video",
   talk: "Talk with Ghar Sakhi",
+  talkNote: "Ghar Sakhi is not a doctor. In an emergency, call 112.",
   talkConnecting: "Connecting…",
   talkStop: "End the conversation",
   noOtherLang: "Everyone in your family already speaks your language.",

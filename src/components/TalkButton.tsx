@@ -74,9 +74,12 @@ export default function TalkButton({ profile, t, onError }: { profile: Profile; 
 
   if (!enabled) return null;
   return (
-    <button onClick={toggle} className={`mx-4 mt-2 rounded-xl border px-3 py-2 text-sm font-semibold ${state === "live" ? "border-terracotta bg-terracotta text-white animate-pulse" : "border-leaf/40 bg-leaf/10"}`}>
+    <div className="mx-4 mt-2">
+      <button onClick={toggle} className={`w-full rounded-xl border px-3 py-2 text-sm font-semibold ${state === "live" ? "border-terracotta bg-terracotta text-white animate-pulse" : "border-leaf/40 bg-leaf/10"}`}>
       🗣️ {state === "live" ? t.talkStop : state === "connecting" ? t.talkConnecting : t.talk}
       <span className="ml-1 text-xs font-normal opacity-70">Sarvam Voice Agents</span>
-    </button>
+      </button>
+      <p className="mt-1 text-center text-xs text-muted">{t.talkNote}</p>
+    </div>
   );
 }
