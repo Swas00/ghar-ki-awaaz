@@ -333,13 +333,18 @@ export async function embed(input: string[]): Promise<number[][]> {
 /* Content Studio: dub a video wish into a family member's language    */
 /* ------------------------------------------------------------------ */
 const DUB = `${BASE}/dubbing/jobs`;
+// The live API wants language names here, although its docs show codes.
+const DUB_LANG: Record<string, string> = {
+  "en-IN": "English", "hi-IN": "Hindi", "bn-IN": "Bengali", "ta-IN": "Tamil", "te-IN": "Telugu",
+  "kn-IN": "Kannada", "ml-IN": "Malayalam", "mr-IN": "Marathi", "gu-IN": "Gujarati", "pa-IN": "Punjabi", "od-IN": "Odia",
+};
 
 export async function startDub(video: Blob, mime: string, from: string, to: string): Promise<string> {
   const headers = { "api-subscription-key": key(), "Content-Type": "application/json" };
   const created = await fetch(DUB, {
     method: "POST",
     headers,
-    body: JSON.stringify({ src_lang: from, target_langs: [to], num_speakers: 1, job_name: "ghar-ki-awaaz-wish" }),
+    body: JSON.stringify({ src_lang: DUB_LANG[from], target_langs: [DUB_LANG[to]], num_speakers: 1, job_name: "ghar-ki-awaaz-wish" }),
   });
   await check(created, "Content Studio dubbing create");
   const { data } = await created.json();
