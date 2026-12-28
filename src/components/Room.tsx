@@ -11,6 +11,7 @@ import DictateButton from "./DictateButton";
 import LetterSheet from "./LetterSheet";
 import SearchSheet from "./SearchSheet";
 import WishSheet from "./WishSheet";
+import TalkButton from "./TalkButton";
 
 type Member = { id: string; name: string; relation: string | null; language_code: string; voice_gender: "female" | "male" };
 type Family = { id: string; code: string; name: string; members: Member[] };
@@ -361,6 +362,8 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
           </button>
         ))}
       </div>
+
+      <TalkButton profile={profile} t={t} onError={setError} />
 
       {/* ---------- messages ---------- */}
       <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4">

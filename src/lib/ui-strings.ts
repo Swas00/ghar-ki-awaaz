@@ -69,6 +69,9 @@ export const UI_EN = {
   makeWish: "Dub this video",
   dubbing: "Dubbing your video. This can take a few minutes, keep this open.",
   download: "Download video",
+  talk: "Talk with Ghar Sakhi",
+  talkConnecting: "Connecting…",
+  talkStop: "End the conversation",
   noOtherLang: "Everyone in your family already speaks your language.",
 } as const;
 

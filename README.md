@@ -21,7 +21,7 @@ Ghar Ki Awaaz is a family voice-note room built on **Sarvam AI**:
 
 ---
 
-## Sarvam AI products used (5)
+## Sarvam AI products used
 
 | Product | Where in the code | What it does here |
 |---|---|---|
@@ -30,6 +30,11 @@ Ghar Ki Awaaz is a family voice-note room built on **Sarvam AI**:
 | **Bulbul** (`bulbul:v4-flash`, falls back to `bulbul:v3`) text-to-speech | [`speak`](src/lib/sarvam.ts), [`/api/tts`](src/app/api/tts/route.ts), [`/api/speak`](src/app/api/speak/route.ts), [`/api/journal`](src/app/api/journal/route.ts) | "Hear in my language", spoken call openers, narrated weekly journal |
 | **Sarvam Prism** (`sarvam-prism`) Decisions API | [`decide`](src/lib/sarvam.ts), [`src/lib/insight.ts`](src/lib/insight.ts), called from [`/api/messages/*`](src/app/api/messages) | Yes/no concern probability, topic choice and urgency score for every message; drives the "may need you" alert and the call-nudge priority |
 | **Sarvam 105B** (`sarvam-105b`) chat completions, JSON mode | [`chatJSON`](src/lib/sarvam.ts), [`/api/nudge`](src/app/api/nudge/route.ts), [`/api/journal`](src/app/api/journal/route.ts) | Call nudges and the family memory journal, written in the reader's language |
+| **Dictate** | [`dictate`](src/lib/sarvam.ts), [`/api/dictate`](src/app/api/dictate/route.ts) | Speak instead of typing; you get a clean message to check before sending, with family names as vocabulary |
+| **Document AI** | [`startParse`](src/lib/sarvam.ts), [`/api/letter`](src/app/api/letter/route.ts) | Photograph a letter or prescription and read or hear it in your language (same-language text is shown exactly as written) |
+| **Token Factory** (`embeddinggemma-2`) | [`embed`](src/lib/sarvam.ts), [`/api/search`](src/app/api/search/route.ts) | "Find a memory": search what the family said by meaning |
+| **Content Studio** Dubbing API | [`startDub`](src/lib/sarvam.ts), [`/api/dub`](src/app/api/dub/route.ts) | A short video wish, dubbed into the listener's language |
+| **Voice Agents** web SDK *(needs your own agent, see setup)* | [`TalkButton`](src/components/TalkButton.tsx), [`/api/voice-agent`](src/app/api/voice-agent) | Talk out loud with a helper that knows the family's news |
 
 Supported languages (all three speech/text models): Odia, Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi, English.
 
@@ -73,7 +78,10 @@ Supported languages (all three speech/text models): Odia, Hindi, Bengali, Tamil,
    Open http://localhost:3000, create a family, then open the join link in another browser (or use *Menu → Add another person on this device*) to chat as a second family member in a different language.
 
 ### Deploy on Vercel
-Import the repo in Vercel, add the same three environment variables, and deploy. No other configuration is needed.
+Import the repo in Vercel, add the same three environment variables, and deploy.
+
+### Optional: talk with a voice agent
+Create an agent under **Voice Agents** in the Sarvam dashboard, use `{{member_name}}` and `{{family_news}}` in its prompt, commit a version, and create a Voice Agents API key. Then set `SARVAM_VOICE_ORG_ID`, `SARVAM_VOICE_WORKSPACE_ID`, `SARVAM_VOICE_APP_ID` and `SARVAM_VOICE_API_KEY`. The button appears only when all four are set.
 
 ## Try the demo flow
 
@@ -103,7 +111,7 @@ supabase/migrations/          schema + security-definer functions
 ## Roadmap
 - Long voice notes (>30 s) through the Saaras batch API
 - WhatsApp bridge so elders don't need a new app
-- A weekly call reminder through Sarvam Voice Agents (it phones you in your language)
+- A weekly phone call from the voice agent, in your language
 
 ---
 Made with ❤️ in Bengaluru by [Swastik Sahu](https://github.com/Swas00) · #SarvamYearEndHackathon
