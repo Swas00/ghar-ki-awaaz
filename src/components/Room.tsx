@@ -267,6 +267,15 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
             <span className="block text-[10px] uppercase tracking-wider text-muted">{copied ? t.copied : t.invite}</span>
             <span className="font-mono text-sm font-bold tracking-widest">{family.code}</span>
           </button>
+          <button
+            onClick={() => setBigMode((v) => !v)}
+            aria-pressed={bigMode}
+            aria-label={t.bigMode}
+            title={t.bigMode}
+            className={`grid h-12 w-12 shrink-0 place-items-center rounded-lg border text-lg font-bold ${bigMode ? "border-terracotta bg-terracotta text-white" : "border-line bg-cream"}`}
+          >
+            A+
+          </button>
           <button aria-label="Menu" onClick={() => setMenu((v) => !v)} className="grid h-10 w-10 place-items-center rounded-lg hover:bg-line/60">
             <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor" aria-hidden>
               <circle cx="12" cy="5" r="2" />
@@ -320,12 +329,13 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
           <span className="text-2xl" aria-hidden>💛</span>
           <span className="min-w-0 flex-1 leading-tight">
             <span className="block text-sm font-semibold text-red-900">{t.mayNeedYou}</span>
-            <span className="mt-0.5 block truncate text-sm text-red-900/80">
+            <span className="mt-0.5 block break-words text-base leading-snug text-red-900/90">
               <b>{alertFrom.name}</b>: {alert.translations[myLang] ?? alert.original_text}
             </span>
-            <span className="mt-1 block text-xs font-semibold text-red-700">
-              {t.callNow} → <span className="font-normal text-red-700/70">Sarvam Prism</span>
+            <span className="mt-2 flex min-h-12 items-center justify-center rounded-lg bg-red-700 px-3 text-base font-semibold text-white">
+              📞 {t.callNow}
             </span>
+            <span className="mt-1 block text-[11px] text-red-700/70">Sarvam Prism</span>
           </span>
         </button>
       )}
@@ -356,7 +366,7 @@ export default function Room({ profile, onSwitch, onAddPerson, onSignedOut }: Pr
             ["wish", "🎬", t.videoWish, t.videoWishSub],
           ] as const
         ).map(([key, icon, title, sub]) => (
-          <button key={key} onClick={() => setSheet(key)} title={sub} className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-paper px-2 py-2 text-xs font-semibold leading-tight hover:border-terracotta/50">
+          <button key={key} onClick={() => setSheet(key)} title={sub} className="flex flex-1 items-center min-h-12 justify-center gap-1.5 rounded-xl border border-line bg-paper px-2 py-2 text-sm font-semibold leading-tight hover:border-terracotta/50">
             <span aria-hidden>{icon}</span>
             {title}
           </button>

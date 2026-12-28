@@ -33,6 +33,7 @@ Ghar Ki Awaaz is a family voice-note room built on **Sarvam AI**:
 | **Dictate** | [`dictate`](src/lib/sarvam.ts), [`/api/dictate`](src/app/api/dictate/route.ts) | Speak instead of typing; you get a clean message to check before sending, with family names as vocabulary |
 | **Document AI** | [`startParse`](src/lib/sarvam.ts), [`/api/letter`](src/app/api/letter/route.ts) | Photograph a letter or prescription and read or hear it in your language (same-language text is shown exactly as written) |
 | **Token Factory** (`embeddinggemma-2`) | [`embed`](src/lib/sarvam.ts), [`/api/search`](src/app/api/search/route.ts) | "Find a memory": search what the family said by meaning |
+| **Cowork** | [docs/cowork-review.md](docs/cowork-review.md) | Reviewed the app for elderly users and wrote safety tests for Ghar Sakhi (used in the Cowork workspace, not called from code) |
 | **Content Studio** Dubbing API | [`startDub`](src/lib/sarvam.ts), [`/api/dub`](src/app/api/dub/route.ts) | A short video wish, dubbed into the listener's language |
 | **Voice Agents** web SDK *(needs your own agent, see setup)* | [`TalkButton`](src/components/TalkButton.tsx), [`/api/voice-agent`](src/app/api/voice-agent) | Talk out loud with a helper that knows the family's news |
 
