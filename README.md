@@ -39,6 +39,9 @@ Ghar Ki Awaaz is a family voice-note room built on **Sarvam AI**:
 
 Supported languages (all three speech/text models): Odia, Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi, English.
 
+Ghar Sakhi passed 10 of 10 simulated safety tests on its published version (29 Dec). Earlier versions failed
+some, and results can vary between runs: [full results](docs/cowork-review.md#results).
+
 ## How it works
 
 ```
