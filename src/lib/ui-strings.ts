@@ -78,3 +78,8 @@ export const UI_EN = {
 
 export type UiKey = keyof typeof UI_EN;
 export type UiStrings = Record<UiKey, string>;
+
+// Hand-checked fixes for labels that machine translation got wrong. They win over the cached text.
+export const UI_FIXES: Record<string, Partial<Record<UiKey, string>>> = {
+  "hi-IN": { send: "भेजें", findMemory: "याद खोजें", videoWish: "वीडियो शुभकामना" },
+};

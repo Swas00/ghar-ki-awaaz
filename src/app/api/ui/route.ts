@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { fail } from "@/lib/http";
 import { LANG_CODES } from "@/lib/langs";
 import { translate } from "@/lib/sarvam";
-import { UI_EN, UI_VERSION, type UiKey } from "@/lib/ui-strings";
+import { UI_EN, UI_FIXES, UI_VERSION, type UiKey } from "@/lib/ui-strings";
 
 export const maxDuration = 60;
 
@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
     if (cached && Object.keys(UI_EN).every((k) => typeof cached[k] === "string" && cached[k])) {
       const { _src, ...strings } = cached;
       void _src;
-      return Response.json({ lang, strings, cached: true }, { headers: { "Cache-Control": "public, max-age=3600" } });
+      return Response.json({ lang, strings: { ...strings, ...UI_FIXES[lang] }, cached: true }, { headers: { "Cache-Control": "public, max-age=3600" } });
     }
 
     const keys = Object.keys(UI_EN) as UiKey[];
@@ -75,7 +75,7 @@ export async function GET(req: NextRequest) {
     // Only cache a complete translation; partial results are retried next time.
     // _src records the English each translation came from, for the next version's reuse check.
     if (failed === 0) await db.putUiStrings(lang, UI_VERSION, { ...(out as Record<string, string>), _src: UI_EN } as unknown as Record<string, string>);
-    return Response.json({ lang, strings: out, cached: false, failed });
+    return Response.json({ lang, strings: { ...out, ...UI_FIXES[lang] }, cached: false, failed });
   } catch (e) {
     return fail(e);
   }
