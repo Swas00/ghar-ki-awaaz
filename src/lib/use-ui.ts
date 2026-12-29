@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { UI_EN, UI_VERSION, type UiStrings } from "./ui-strings";
 
-const KEY = (lang: string) => `gka.ui.v${UI_VERSION}.${lang}`;
+const KEY = (lang: string) => `gka.ui.v${UI_VERSION}f1.${lang}`;
 
 /** Interface text in the member's language, falling back to English while it loads. */
 export function useUi(lang: string): UiStrings {
